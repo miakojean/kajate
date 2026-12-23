@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&display=swap');
+
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Inter Tight", sans-serif;
+    font-optical-sizing: auto;
+    font-style: normal;
+}
+
+:root{
+    --primary-color: #0E0E0E;
+    --background-color: #141414;
+    --active-color: #333333;
+    --frame-box-active: #191919;
+    --modal-background-color: #212121;
+    --button-hover-color: #2A2A2A;
+
+    --font-color-primary: #C7C7C7;
+    --font-color-secondary: #F6F6F6;
+    --font-color-tertiary: #FFFFFF;
+
+    --font-size-h4: 1rem;
+}
