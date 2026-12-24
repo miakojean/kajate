@@ -1,4 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&display=swap');
+@import "tailwindcss";
+@plugin "daisyui";
 
 *{
     margin: 0;
@@ -15,11 +17,14 @@
     --active-color: #333333;
     --frame-box-active: #191919;
     --modal-background-color: #212121;
+    --modal-background-second-color: #29282B;
     --button-hover-color: #2A2A2A;
 
     --font-color-primary: #C7C7C7;
     --font-color-secondary: #F6F6F6;
     --font-color-tertiary: #FFFFFF;
 
+    --font-size-h2: 2.2rem;
+    --font-size-h3: 1.4rem;
     --font-size-h4: 1rem;
 }

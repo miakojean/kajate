@@ -1,23 +1,28 @@
 <template>
     <button class="main-button">
-        commencer
+        <span>{{ label }}</span>
     </button>
 </template>
 
 <script>
 export default {
-
+    props:{
+        label:{
+            type:String,
+            default: "commencer"
+        }
+    }
 }
 </script>
 
 <style scoped>
 .main-button{
-    width: 150px;
-    background: var(--button-hover-color);
-    color: var(--font-color-primary);
+    width: 90px;
+    background: var(--font-color-secondary);
+    color: var(--font-color-primary--active-color);
     border: none;
-    border-radius: 0.2rem;
-    padding: 0.8rem;
+    border-radius: 0.3rem;
+    padding: 0.7rem;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -26,8 +31,12 @@ export default {
 }
 
 .main-button:hover{
-    background: var(--active-color);
+    background: var(--font-color-primary);
     transition: 0.3s ease-in;
-    color: var(--font-color-tertiary);
+    color: var(--font-color-primary--active-color);
+}
+
+.main-button span{
+    font-size: 0.95rem;
 }
 </style>

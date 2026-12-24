@@ -1,22 +1,17 @@
 <template>
   <div class="main-wrapper">
-    <h4>Bienvenu dans 
-      <span>Kajate</span> 
-      un logiciel conçu pour les professionnels de la
-      <span>Comptabilité</span>
-    </h4>
-    <MainButton @click="incrementer"/>
+    <IndexModale/>
   </div>  
 </template>
 
 <script lang="ts">
 import { ref } from 'vue';
-import MainButton from './components/buttons/mainButton/mainButton.vue';
+import IndexModale from './components/modales/indexModale.vue';
 
 export default {
 
   components:{
-    MainButton
+    IndexModale
   },
   setup(){
     const myNumber = ref(0);
@@ -24,7 +19,7 @@ export default {
     function incrementer(){
       myNumber.value ++;
     }
-
+    
     return {
       myNumber,
       incrementer
@@ -53,7 +48,7 @@ export default {
 }
 
 h4 span{
-  font-size: 1.1rem;
+  font-size: 1rem;
   color: var(--font-color-tertiary);
 }
 </style>
