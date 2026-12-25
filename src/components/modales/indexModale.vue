@@ -31,7 +31,7 @@
         <!-- Boutons d'action -->
         <div class="actions">
           <SecondButton label="passer" @click="prevSlide"/>
-          <MainButton @click="nextSlide" :label="isLastSlide ? 'Terminer' : 'Suivant'"/>
+          <MainButton @click="nextSlide" :label="isLastSlide ? 'Commencer' : 'Suivant'"/>
         </div>
       </div>
     </div>

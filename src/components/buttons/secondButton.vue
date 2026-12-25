@@ -18,7 +18,7 @@ export default {
 <style scoped>
 .main-button{
     width: 90px;
-    background: var(--active-color);
+    background: var(--button-hover-color);
     color: var(--font-color-tertiary);
     border: none;
     border-radius: 0.3rem;
@@ -31,9 +31,9 @@ export default {
 }
 
 .main-button:hover{
-    background: var(--font-color-primary);
+    background: var(--active-color);
     transition: 0.3s ease-in;
-    color: var(--font-color-primary--active-color);
+    color: var(--font-color-tertiary);
 }
 
 .main-button span{
