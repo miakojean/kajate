@@ -4,7 +4,7 @@
     <BaseInput/>
     <BaseInput label="Mot de passe" placeholder="votre mot de passe" type="password"/>
     <FormButton/>
-    <div class="divider divider-info">Info</div>
+    <div class="divider divider-info">Pas de compte ?</div>
     <FormButtonSdn label="Inscription"/>
   </form>
 </template>
