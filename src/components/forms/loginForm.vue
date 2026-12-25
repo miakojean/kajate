@@ -1,20 +1,23 @@
 <template>
-  <form action="" class="flex flex-col gap-4">
+  <form class="flex flex-col gap-4">
     <h4>Se connecter</h4>
     <BaseInput/>
     <BaseInput label="Mot de passe" placeholder="votre mot de passe" type="password"/>
     <FormButton/>
     <div class="divider divider-info">Info</div>
+    <FormButtonSdn label="Inscription"/>
   </form>
 </template>
 
-<script>
+<script lang="ts">
 import BaseInput from '../inputs/BaseInput.vue';
 import FormButton from '../buttons/formButton.vue';
+import FormButtonSdn from '../buttons/formButtonSdn.vue';
 export default {
   components:{
     BaseInput,
-    FormButton
+    FormButton,
+    FormButtonSdn
   }
 }
 </script>
@@ -35,4 +38,17 @@ form h4{
   color: aqua;
 }
 
+.divider::before,
+.divider::after {
+  height: 1px;
+  border-radius: 9999px;
+}
+
+.divider::before {
+  background: linear-gradient(to left, aqua, transparent);
+}
+
+.divider::after {
+  background: linear-gradient(to right, aqua, transparent);
+}
 </style>

@@ -1,7 +1,7 @@
 <template>
   <div class="input-wrapper">
     <label for="">{{ label }}</label>
-    <input :type="type" :placeholder=placeholder >
+    <input :type="type" :placeholder=placeholder>
   </div>
 </template>
 
@@ -45,6 +45,11 @@ input{
     border-radius: 0.4rem;
     outline: none;
     color: var(--font-color-primary);
+}
+
+input:focus{
+    transition: ease-in-out 0.3s;
+    background: var(--active-color);
 }
 
 input::placeholder{

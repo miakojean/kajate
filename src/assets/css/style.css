@@ -20,10 +20,16 @@
     --modal-background-second-color: #29282B;
     --button-hover-color: #2A2A2A;
 
+    --fresh-sky: #00a6fbff;
+    --steel-blue: #0582caff;
+    --baltic-blue: #006494ff;
+    --deep-space-blue: #003554ff;
+    --ink-black: #051923ff;
+
     --font-color-primary: #C7C7C7;
     --font-color-secondary: #F6F6F6;
     --font-color-tertiary: #FFFFFF;
-    
+
     --gray-color: #7a7979;
 
     --font-size-h2: 2.2rem;
