@@ -5,7 +5,7 @@
     <BaseInput label="Mot de passe" placeholder="votre mot de passe" type="password"/>
     <FormButton/>
     <div class="divider divider-info">Pas de compte ?</div>
-    <FormButtonSdn label="Inscription"/>
+    <FormButtonSdn label="Inscription" :isLoading="isLoading "/>
   </form>
 </template>
 
@@ -15,6 +15,7 @@ import { ask } from '@tauri-apps/plugin-dialog';
 import BaseInput from '../inputs/BaseInput.vue';
 import FormButton from '../buttons/formButton.vue';
 import FormButtonSdn from '../buttons/formButtonSdn.vue';
+import { ref } from 'vue';
 
 export default {
   components:{
@@ -24,10 +25,15 @@ export default {
   },
 
   setup(){
+
+    // State
+    const BASEURL = "http://localhost:3000/auth/login";
+    const isLoading = ref<boolean>(false);
     
     // Actions
 
     async function openDialog():Promise<boolean>{
+      isLoading.value = true
       try{
         const answer = await ask('voulez-vous ouvrir votre navigateur ?');
         if (answer){
@@ -44,10 +50,12 @@ export default {
     }
     
     async function goToBrowse(){
-      await openUrl('https://github.com/tauri-apps/tauri')
+      await openUrl(BASEURL)
     }
 
     return{
+      isLoading,
+      BASEURL,
       openDialog,
       goToBrowse,
     }
