@@ -1,5 +1,5 @@
 <template>
-  <form class="flex flex-col gap-4">
+  <form @submit.prevent="openDialog" class="flex flex-col gap-4">
     <h4>Se connecter</h4>
     <BaseInput/>
     <BaseInput label="Mot de passe" placeholder="votre mot de passe" type="password"/>
@@ -10,14 +10,47 @@
 </template>
 
 <script lang="ts">
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { ask } from '@tauri-apps/plugin-dialog';
 import BaseInput from '../inputs/BaseInput.vue';
 import FormButton from '../buttons/formButton.vue';
 import FormButtonSdn from '../buttons/formButtonSdn.vue';
+
 export default {
   components:{
     BaseInput,
     FormButton,
     FormButtonSdn
+  },
+
+  setup(){
+    
+    // Actions
+
+    async function openDialog():Promise<boolean>{
+      try{
+        const answer = await ask('voulez-vous ouvrir votre navigateur ?');
+        if (answer){
+          await goToBrowse();
+          return answer;
+        } else{
+          return false;
+        }
+      }
+      catch(err:any){
+        return false;
+      }
+      
+    }
+    
+    async function goToBrowse(){
+      await openUrl('https://github.com/tauri-apps/tauri')
+    }
+
+    return{
+      openDialog,
+      goToBrowse,
+    }
   }
 }
 </script>
