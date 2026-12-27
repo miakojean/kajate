@@ -1,10 +1,15 @@
 import secrets
 import string
+import base64
+import hashlib
+import hmac
+from django.db import transaction
 from django.core.mail import EmailMessage
 from django.conf import settings
 from datetime import timedelta
 from django.utils import timezone
 from django.template.loader import render_to_string
+from urllib.parse import urlencode
 
 def generate_activation_code(user):
 
@@ -91,3 +96,65 @@ def get_owner_data(main_account):
         'status': 'accepted',
         'created_at': main_account.date_joined.isoformat() if main_account.date_joined else None
     }
+
+ALLOWED_REDIRECT_URIS = {"kajate://auth/callback"}
+
+
+def build_desktop_redirect(user, code_challenge: str, state: str, redirect_uri: str) -> str:
+    if redirect_uri not in ALLOWED_REDIRECT_URIS:
+        raise ValueError("redirect_uri non autorisée")
+    if not code_challenge or not state:
+        raise ValueError("code_challenge et state sont requis")
+
+    from .models import AuthCode
+
+    # Nettoie les codes déjà expirés sans perturber une connexion en cours
+    AuthCode.objects.filter(expires_at__lt=timezone.now()).delete()
+
+    code = secrets.token_urlsafe(32)
+    AuthCode.objects.create(
+        code=code,
+        user=user,
+        code_challenge=code_challenge,
+        redirect_uri=redirect_uri,
+        expires_at=timezone.now() + timedelta(seconds=60),
+    )
+    query = urlencode({"code": code, "state": state})
+    return f"{redirect_uri}?{query}"
+
+
+def consume_auth_code(code: str, code_verifier: str, redirect_uri: str):
+    """Vérifie et consomme un code PKCE de façon atomique, puis renvoie l'utilisateur."""
+    if not code or not code_verifier or redirect_uri not in ALLOWED_REDIRECT_URIS:
+        raise ValueError("Paramètres PKCE invalides")
+
+    try:
+        digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
+    except UnicodeEncodeError as exc:
+        raise ValueError("code_verifier invalide") from exc
+
+    computed_challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+    from .models import AuthCode
+
+    with transaction.atomic():
+        auth_code = (
+            AuthCode.objects.select_for_update()
+            .select_related("user")
+            .filter(code=code)
+            .first()
+        )
+        if not auth_code:
+            raise ValueError("Code d'autorisation invalide")
+        if auth_code.used_at is not None:
+            raise ValueError("Code d'autorisation déjà utilisé")
+        if auth_code.expires_at <= timezone.now():
+            raise ValueError("Code d'autorisation expiré")
+        if auth_code.redirect_uri != redirect_uri:
+            raise ValueError("redirect_uri ne correspond pas")
+        if not hmac.compare_digest(computed_challenge, auth_code.code_challenge):
+            raise ValueError("code_verifier invalide")
+
+        auth_code.used_at = timezone.now()
+        auth_code.save(update_fields=["used_at"])
+        return auth_code.user

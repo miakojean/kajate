@@ -82,6 +82,7 @@ p{
 form{
     width: 100%;
     min-height: 200px;
+    max-width: 500px;
     display: flex;
     flex-direction: column;
     justify-content: center;

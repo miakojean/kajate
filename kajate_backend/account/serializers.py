@@ -1,16 +1,18 @@
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.password_validation import validate_password as django_validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-from .models import CustomUser, Collaborator, CollaboratorInvitation, ActivationCode
-from .permissions import can_edit_firm, get_user_role, is_firm_admin
 
-# 1. NOUVEAU : Un sérialiseur allégé pour l'affichage imbriqué
+from .models import ActivationCode, Collaborator, CollaboratorInvitation, CustomUser
+from .permissions import can_edit_firm, get_user_role, is_firm_admin
+from .utils import ALLOWED_REDIRECT_URIS
+
+
 class SimpleUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUser
-        # On ne renvoie que les données strictement nécessaires au frontend
         fields = ['id', 'username', 'email', 'first_name', 'last_name']
 
-# 2. CORRECTION : Sécurisation du sérialiseur principal
+
 class CustomUserSerializer(serializers.ModelSerializer):
     role = serializers.SerializerMethodField()
     is_firm_owner = serializers.SerializerMethodField()
@@ -26,6 +28,7 @@ class CustomUserSerializer(serializers.ModelSerializer):
             'first_name',
             'last_name',
             'account_type',
+            'email_verified',
             'has_changed_password',
             'has_completed_onboarding',
             'has_completed_advanced_onboarding',
@@ -34,10 +37,12 @@ class CustomUserSerializer(serializers.ModelSerializer):
             'can_manage_collaborators',
             'can_edit',
             'password',
-            'has_completed_tour'
+            'has_completed_tour',
         ]
         read_only_fields = [
+            'id',
             'account_type',
+            'email_verified',
             'has_changed_password',
             'has_completed_onboarding',
             'has_completed_advanced_onboarding',
@@ -46,9 +51,9 @@ class CustomUserSerializer(serializers.ModelSerializer):
             'can_manage_collaborators',
             'can_edit',
         ]
-        # On rend le mot de passe invisible en lecture !
         extra_kwargs = {
-            'password': {'write_only': True}
+            'password': {'write_only': True},
+            'email': {'required': True, 'allow_blank': False},
         }
 
     def get_role(self, obj):
@@ -63,16 +68,30 @@ class CustomUserSerializer(serializers.ModelSerializer):
     def get_can_edit(self, obj):
         return can_edit_firm(obj)
 
+    def validate_email(self, value):
+        email = value.strip().lower()
+        qs = CustomUser.objects.filter(email__iexact=email)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Cet email est déjà utilisé.")
+        return email
+
+    def validate_password(self, value):
+        try:
+            django_validate_password(value, self.instance)
+        except DjangoValidationError as err:
+            raise serializers.ValidationError(list(err.messages))
+        return value
+
     def create(self, validated_data):
-        validated_data['account_type'] = CustomUser.AccountType.COMPANY if hasattr(CustomUser.AccountType, 'COMPANY') else CustomUser.AccountType.FIRM
-        password = validated_data.get('password')
-        if password:
-            validate_password(password)
-        user = CustomUser.objects.create_user(**validated_data)
-        return user
+        validated_data['account_type'] = CustomUser.AccountType.FIRM
+        validated_data['email_verified'] = False
+        return CustomUser.objects.create_user(**validated_data)
 
     def update(self, instance, validated_data):
         validated_data.pop('account_type', None)
+        validated_data.pop('email_verified', None)
         validated_data.pop('has_changed_password', None)
         validated_data.pop('has_completed_onboarding', None)
         validated_data.pop('has_completed_advanced_onboarding', None)
@@ -82,16 +101,42 @@ class CustomUserSerializer(serializers.ModelSerializer):
             setattr(instance, attr, value)
 
         if password:
-            validate_password(password, instance)
             instance.set_password(password)
             instance.has_changed_password = True
 
         instance.save()
         return instance
 
-# 3. MISE À JOUR : Utilisation du sérialiseur allégé
+
+class PKCEParamsSerializer(serializers.Serializer):
+    code_challenge = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    state = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    redirect_uri = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+
+    def validate(self, attrs):
+        code_challenge = (attrs.get('code_challenge') or '').strip() or None
+        state = (attrs.get('state') or '').strip() or None
+        redirect_uri = (attrs.get('redirect_uri') or '').strip() or None
+
+        pkce_fields = (code_challenge, state, redirect_uri)
+        if any(pkce_fields) and not all(pkce_fields):
+            raise serializers.ValidationError("Paramètres PKCE incomplets.")
+        if redirect_uri and redirect_uri not in ALLOWED_REDIRECT_URIS:
+            raise serializers.ValidationError({'redirect_uri': "redirect_uri non autorisée."})
+
+        attrs['code_challenge'] = code_challenge
+        attrs['state'] = state
+        attrs['redirect_uri'] = redirect_uri
+        return attrs
+
+
+class TokenExchangeSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    code_verifier = serializers.CharField()
+    redirect_uri = serializers.CharField()
+
+
 class CollaboratorSerializer(serializers.ModelSerializer):
-    # On remplace CustomUserSerializer par SimpleUserSerializer
     user = SimpleUserSerializer(read_only=True)
     email = serializers.EmailField(write_only=True)
     status = serializers.SerializerMethodField()
@@ -105,7 +150,7 @@ class CollaboratorSerializer(serializers.ModelSerializer):
             'user',
             'email',
             'status',
-            'created_at'
+            'created_at',
         ]
         read_only_fields = ['main_account']
 
@@ -121,16 +166,16 @@ class CollaboratorInvitationSerializer(serializers.ModelSerializer):
     class Meta:
         model = CollaboratorInvitation
         fields = [
-            'id', 
-            'main_account', 
-            'email', 
-            'role', 
-            'created_at'
+            'id',
+            'main_account',
+            'email',
+            'role',
+            'created_at',
         ]
         read_only_fields = fields
 
+
 class ActivationCodeSerializer(serializers.ModelSerializer):
-    # On remplace CustomUserSerializer par SimpleUserSerializer ici aussi
     user = SimpleUserSerializer(read_only=True)
 
     class Meta:
@@ -142,6 +187,6 @@ class ActivationCodeSerializer(serializers.ModelSerializer):
             'is_used',
             'created_at',
             'updated_at',
-            'expires_at'
+            'expires_at',
         ]
         read_only_fields = ['id']

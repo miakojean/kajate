@@ -22,6 +22,8 @@ class CustomUser(AbstractUser):
         verbose_name=_("Type de compte")
     )
 
+    email_verified = models.BooleanField(default=False)
+
     has_changed_password = models.BooleanField(default=False)
     has_completed_onboarding = models.BooleanField(default=False)
     has_completed_advanced_onboarding = models.BooleanField(default=False)
@@ -136,3 +138,20 @@ class ActivationCode(models.Model):
 
     def __str__(self):
         return f"Activation code for {self.user.username}"
+
+class AuthCode(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name='auth_codes'
+    )
+    code = models.CharField(max_length=128, unique=True, db_index=True)
+    code_challenge = models.CharField(max_length=128)
+    redirect_uri = models.CharField(max_length=255)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"AuthCode for {self.user.username}"

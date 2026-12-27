@@ -27,7 +27,7 @@ export default {
   setup(){
 
     // State
-    const BASEURL = "http://localhost:3000/auth/login";
+    const BASEURL = "http://localhost:3000/auth/register";
     const isLoading = ref<boolean>(false);
     
     // Actions

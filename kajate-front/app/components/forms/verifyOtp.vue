@@ -265,6 +265,7 @@ export default {
 .form-title {
     padding: 1rem;
     width: 100%;
+    max-width: 500px;
     color: var(--primary-color);
     font-size: 1.6rem;
 }

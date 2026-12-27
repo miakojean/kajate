@@ -1,7 +1,22 @@
 from .models import CustomUser, Collaborator, CollaboratorInvitation, ActivationCode
 from .permissions import get_user_firm, is_firm_admin
-from .serializers import CustomUserSerializer, CollaboratorSerializer, CollaboratorInvitationSerializer, ActivationCodeSerializer
-from .utils import generate_temporary_password, send_invitation_email, get_invitations_data, get_owner_data
+from .serializers import (
+    ActivationCodeSerializer,
+    CollaboratorInvitationSerializer,
+    CollaboratorSerializer,
+    CustomUserSerializer,
+    PKCEParamsSerializer,
+    TokenExchangeSerializer,
+)
+from .utils import (
+    build_desktop_redirect,
+    consume_auth_code,
+    generate_activation_code,
+    generate_temporary_password,
+    get_invitations_data,
+    get_owner_data,
+    send_invitation_email,
+)
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -24,12 +39,37 @@ class RegisterView(APIView):
     throttle_scope = 'auth_register'
 
     def post(self, request):
-
         serializer = CustomUserSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=201)
-        return Response(serializer.errors, status=400)
+        pkce_serializer = PKCEParamsSerializer(data=request.data)
+
+        # On valide les deux AVANT de créer l'utilisateur (évite un compte orphelin)
+        serializer.is_valid(raise_exception=True)
+        pkce_serializer.is_valid(raise_exception=True)
+        pkce = pkce_serializer.validated_data
+
+        with transaction.atomic():
+            user = serializer.save()
+            activation_code = generate_activation_code(user)
+            redirect_url = None
+            if pkce['redirect_uri']:
+                redirect_url = build_desktop_redirect(
+                    user=user,
+                    code_challenge=pkce['code_challenge'],
+                    state=pkce['state'],
+                    redirect_uri=pkce['redirect_uri'],
+                )
+
+        # À déclencher en tâche asynchrone (Celery / Huey) pour ne pas ralentir l'ouverture de Kajate :
+        # send_activation_email_task.delay(str(user.id), activation_code)
+
+        return Response(
+            {
+                **serializer.data,
+                'redirect_url': redirect_url,
+                'email_verification_sent': False,  # passer à True une fois l'envoi branché
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 class ProfileView(APIView):
 
@@ -118,62 +158,85 @@ class LogoutView(APIView):
 
 
 class LoginView(APIView):
-
     permission_classes = [AllowAny]
     throttle_scope = 'auth_login'
 
     def post(self, request):
+        pkce_serializer = PKCEParamsSerializer(data=request.data)
+        pkce_serializer.is_valid(raise_exception=True)
+        pkce = pkce_serializer.validated_data
 
         email = request.data.get('email')
         username = request.data.get('username')
         password = request.data.get('password')
 
         if not password or (not email and not username):
-
             return Response(
-                status=status.HTTP_400_BAD_REQUEST
+                {'error': 'Identifiants et mot de passe requis.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         if email or (username and '@' in username):
-            email = email or username
-            user = CustomUser.objects.filter(email=email).first()
-            if not user:
+            lookup_email = (email or username).strip().lower()
+            user_obj = CustomUser.objects.filter(email__iexact=lookup_email).first()
+            if not user_obj:
                 return Response(
                     {'error': 'Email ou mot de passe incorrect.'},
-                    status=status.HTTP_400_BAD_REQUEST
+                    status=status.HTTP_401_UNAUTHORIZED,
                 )
-
-            username = user.username
+            username = user_obj.username
 
         user = authenticate(request, username=username, password=password)
-
-        if user is not None:
-            with transaction.atomic():
-                invitations = CollaboratorInvitation.objects.select_for_update().filter(
-                    user=user,
-                    accepted_at__isnull=True,
-                )
-                for invitation in invitations:
-                    Collaborator.objects.get_or_create(
-                        main_account=invitation.main_account,
-                        user=user,
-                        defaults={'role': invitation.role},
-                    )
-                    invitation.accepted_at = timezone.now()
-                    invitation.save(update_fields=['accepted_at'])
-
-            refresh = RefreshToken.for_user(user)
-            user_data = CustomUserSerializer(user).data
-            return Response({
-                'refresh': str(refresh),
-                'access': str(refresh.access_token),
-                'user': user_data
-            }, status=status.HTTP_200_OK)
-        else:
+        if user is None:
             return Response(
                 {'error': 'Identifiants incorrects.'},
-                status=status.HTTP_401_UNAUTHORIZED
+                status=status.HTTP_401_UNAUTHORIZED,
             )
+
+        with transaction.atomic():
+            invitations = CollaboratorInvitation.objects.select_for_update().filter(
+                user=user,
+                accepted_at__isnull=True,
+            )
+            for invitation in invitations:
+                Collaborator.objects.get_or_create(
+                    main_account=invitation.main_account,
+                    user=user,
+                    defaults={'role': invitation.role},
+                )
+                invitation.accepted_at = timezone.now()
+                invitation.save(update_fields=['accepted_at'])
+
+            redirect_url = None
+            if pkce['redirect_uri']:
+                redirect_url = build_desktop_redirect(
+                    user=user,
+                    code_challenge=pkce['code_challenge'],
+                    state=pkce['state'],
+                    redirect_uri=pkce['redirect_uri'],
+                )
+
+        user_data = CustomUserSerializer(user).data
+
+        # Flux desktop via navigateur : pas de JWT retourné au navigateur
+        if redirect_url:
+            return Response(
+                {
+                    'redirect_url': redirect_url,
+                    'user': user_data,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+                'user': user_data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 # ====================== Collaborateurs =================================
 
