@@ -5,8 +5,11 @@
       <h3>Compte créé</h3>
     </div>
     <p class="info">
-      Ouverture de Kajate en cours… Un email de vérification a été envoyé à
-      <strong>{{ payload.email }}</strong>.
+      Ouverture de Kajate en cours…
+      <span v-if="emailVerificationSent">
+        Un email de vérification a été envoyé à
+        <strong>{{ confirmedEmail }}</strong>.
+      </span>
     </p>
     <a :href="desktopUrl" class="open-app-link">
       Ouvrir Kajate maintenant
@@ -14,7 +17,7 @@
   </div>
 
   <!-- Formulaire d'inscription -->
-  <form v-else action="" @submit.prevent="register">
+  <form v-else @submit.prevent="register">
     <div class="form-title">
       <h3>Inscription</h3>
     </div>
@@ -24,6 +27,7 @@
       v-model="payload.email"
       label="email"
       placeholder="Email entreprise"
+      type="email"
       :errorMessage="errorMessage.email"
     />
     <BaseInput
@@ -35,10 +39,10 @@
     />
 
     <mainButton :isLoading="auth.isLoading" />
-    <p>{{ auth.error }}</p>
+    <p v-if="auth.error" class="error-text">{{ auth.error }}</p>
 
     <div class="divider"></div>
-    <p class="info">j'ai déja un compte?</p>
+    <p class="info">J'ai déjà un compte ?</p>
     <secondButton
       type="button"
       @click="router.push({ path: '/auth/login', query: route.query })"
@@ -50,10 +54,10 @@
 import BaseInput from '../inputs/BaseInput.vue';
 import mainButton from '../buttons/mainButton.vue';
 import secondButton from '../buttons/secondButton.vue';
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { authStore } from '~/stores/authStore.ts';
-import type { Customer, RegisterPayload } from '~/stores/authStore.ts';
+import { authStore } from '~/stores/authStore';
+import type { RegisterPayload } from '~/stores/authStore';
 
 const asQueryString = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value : undefined;
@@ -67,8 +71,10 @@ export default {
     const auth = authStore();
 
     const desktopUrl = ref('');
+    const confirmedEmail = ref('');
+    const emailVerificationSent = ref(false);
 
-    const payload = ref<Customer>({
+    const payload = ref({
       username: '',
       email: '',
       password: '',
@@ -80,7 +86,7 @@ export default {
       password: '',
     });
 
-    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/;
+    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 
     function isFormValid() {
       errorMessage.value = { email: '', username: '', password: '' };
@@ -102,12 +108,27 @@ export default {
     }
 
     async function register() {
+      if (auth.isLoading) return;
+      auth.error = null;
+
       if (!isFormValid()) return;
 
-      const body: RegisterPayload = { ...payload.value };
       const codeChallenge = asQueryString(route.query.code_challenge);
       const state = asQueryString(route.query.state);
       const redirectUri = asQueryString(route.query.redirect_uri);
+      const pkceValues = [codeChallenge, state, redirectUri];
+
+      if (pkceValues.some(Boolean) && !pkceValues.every(Boolean)) {
+        auth.error =
+          "Le lien d'inscription depuis Kajate est incomplet. Relancez l'inscription depuis l'application.";
+        return;
+      }
+
+      const body: RegisterPayload = {
+        username: payload.value.username.trim(),
+        email: payload.value.email.trim().toLowerCase(),
+        password: payload.value.password,
+      };
 
       if (codeChallenge && state && redirectUri) {
         body.code_challenge = codeChallenge;
@@ -118,30 +139,62 @@ export default {
       const response = await auth.Registration(body);
       if (!response) return;
 
+      confirmedEmail.value = response.email || body.email;
+      emailVerificationSent.value = Boolean(response.email_verification_sent);
+
       // Priorité au redirect_url validé et renvoyé par Django (kajate://auth/callback?code=...&state=...)
       const targetUrl = response.redirect_url || 'kajate://open';
       desktopUrl.value = targetUrl;
+
+      await nextTick();
       window.location.href = targetUrl;
     }
 
     onMounted(() => {
-      auth.error = '';
+      auth.error = null;
     });
 
-    return { router, route, errorMessage, auth, payload, desktopUrl, register };
+    return {
+      router,
+      route,
+      errorMessage,
+      auth,
+      payload,
+      desktopUrl,
+      confirmedEmail,
+      emailVerificationSent,
+      register,
+    };
   },
 };
 </script>
 
 <style scoped>
-.form-title{
-    padding: 1rem;
-    width: 100%;
-    color: var(--primary-color);
-    font-size: 1.6rem;
+.form-title {
+  padding: 1rem;
+  width: 100%;
+  color: var(--primary-color);
+  font-size: 1.6rem;
 }
 
-.info{
-    color: var(--secondary-color);
+.info {
+  color: var(--secondary-color);
+}
+
+.error-text {
+  color: #ef4444;
+  font-size: 0.9rem;
+}
+
+.open-app-link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  background-color: var(--primary-color);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 500;
 }
 </style>

@@ -589,4 +589,33 @@ class OnboardingTourView(APIView):
         profile.has_completed_tour = True
         profile.save(update_fields=['has_completed_tour'])
         return Response({"has_completed_tour": True}, status=status.HTTP_200_OK)
+
+class TokenExchangeView(APIView):
+    permission_classes = [AllowAny]
+    # Si tu veux un throttle dédié, ajoute 'auth_token' dans DEFAULT_THROTTLE_RATES avant d'activer :
+    # throttle_scope = 'auth_token'
+
+    def post(self, request):
+        serializer = TokenExchangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data 
+
+        try:
+            user = consume_auth_code(
+                code=data['code'],
+                code_verifier=data['code_verifier'],
+                redirect_uri=data['redirect_uri'],
+            )
+        except ValueError as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+                'user': CustomUserSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
         
