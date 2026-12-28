@@ -15,7 +15,9 @@
     "@tauri-apps/plugin-deep-link": "~2",
     "@tauri-apps/plugin-dialog": "~2",
     "@tauri-apps/plugin-opener": "^2.7.3",
+    "@vue/devtools-api": "^8.2.1",
     "axios": "^1.23.0",
+    "pinia": "^4.1.1",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.13",
     "vue-router": "^5.7.7"

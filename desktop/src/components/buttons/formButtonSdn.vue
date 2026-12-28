@@ -1,5 +1,5 @@
 <template>
-    <button class="main-button">
+    <button class="main-button" type="submit">
         <div v-if="!isLoading" class="flex gap-4">
             <span>{{ label }}</span>
             <svg v-if="!isIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">

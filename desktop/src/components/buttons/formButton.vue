@@ -1,5 +1,5 @@
 <template>
-    <button class="main-button">
+    <button class="main-button" type="submit">
         <span v-if="!isLoading">{{ label }}</span>
         <span class="loading loading-spinner loading-sm" v-else></span>
     </button>

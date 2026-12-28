@@ -14,7 +14,8 @@
       {
         "title": "kajate",
         "width": 800,
-        "height": 600
+        "height": 600,
+        "url": "http://localhost:1420/dashboard"
       }
     ],
     "security": {

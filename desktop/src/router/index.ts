@@ -5,7 +5,8 @@ const routes = [
 
   // Auth
   
-  {path:'/auth/login', component: () => import('../pages/auth/login.vue'), name:'login'}
+  {path:'/auth/login', component: () => import('../pages/auth/login.vue'), name:'login'},
+  {path: '/auth/register', component:()=> import('../pages/auth/registration.vue'), name:'registration'}
 ]
 
 export const router = createRouter({
