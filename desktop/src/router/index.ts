@@ -8,6 +8,9 @@ const routes = [
   { path: '/auth/login', component: () => import('../pages/auth/login.vue'), name: 'login' },
   { path: '/auth/register', component: () => import('../pages/auth/registration.vue'), name: 'registration' },
 
+  // Onboarding
+  { path: '/onboarding', component: () => import('../pages/onboarding.vue'), name: 'onboarding' },
+
   // Dashboard
   { path: '/dashboard', component: () => import('../pages/dashboard/index.vue'), name: 'dashboard' },
 ];
@@ -22,20 +25,28 @@ const publicRoutes = ['login', 'registration'];
 router.beforeEach(async (to) => {
   const auth = authStore();
 
-  // Charge access_token / refresh_token / user depuis store.json une seule fois au démarrage
   if (!auth.isInitialized) {
     await auth.initAuth();
   }
 
   const isPublic = publicRoutes.includes(String(to.name));
 
-  // Non connecté -> redirection vers login (en laissant passer login & register)
+  // 1. Non connecté -> login (en laissant passer login et register)
   if (!auth.isAuthenticated && !isPublic) {
     return { name: 'login' };
   }
 
-  // Déjà connecté -> si on arrive sur '/', '/auth/login' ou '/auth/register', direction le dashboard
-  if (auth.isAuthenticated && (to.name === 'index' || isPublic)) {
+  // 2. Connecté mais tout nouveau (onboarding non fait) -> direction /onboarding
+  if (auth.isAuthenticated && auth.needsOnboarding && to.name !== 'onboarding') {
+    return { name: 'onboarding' };
+  }
+
+  // 3. Connecté et onboarding déjà fait -> direction /dashboard
+  if (
+    auth.isAuthenticated &&
+    !auth.needsOnboarding &&
+    (to.name === 'index' || to.name === 'onboarding' || isPublic)
+  ) {
     return { name: 'dashboard' };
   }
 });

@@ -42,6 +42,7 @@
 import { defineComponent, ref, computed } from 'vue';
 import MainButton from '../buttons/mainButton/mainButton.vue';
 import SecondButton from '../buttons/secondButton.vue';
+import { authStore } from '../../stores/authStore';
 
 interface OnboardingSlide {
   title: string;
@@ -57,6 +58,7 @@ export default defineComponent({
   },
   emits: ['finish', 'skip'],
   setup(_, { emit }) {
+    const auth = authStore();
     // 👇 Tableau de vos slides : remplacez simplement les chemins d'images et les textes
     const slides = ref<OnboardingSlide[]>([
       {
@@ -84,8 +86,9 @@ export default defineComponent({
     const currentSlide = computed(() => slides.value[currentIndex.value]);
     const isLastSlide = computed(() => currentIndex.value === slides.value.length - 1);
 
-    function nextSlide() {
+    async function nextSlide() {
       if (isLastSlide.value) {
+        await auth.completeOnboarding();
         emit('finish');
       } else {
         currentIndex.value++;
@@ -103,6 +106,7 @@ export default defineComponent({
     }
 
     return {
+      auth,
       slides,
       currentIndex,
       currentSlide,

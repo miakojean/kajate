@@ -75,8 +75,12 @@ export const authStore = defineStore("auth", () => {
   const error = ref<string | null>(null);
   const successMessage = ref<string | null>(null);
 
+
   // Getters
   const isAuthenticated = computed(() => Boolean(accessToken.value));
+  const needsOnboarding = computed(
+    () => Boolean(user.value && user.value.has_completed_onboarding === false)
+  );
 
   // Helpers
   async function initAuth(): Promise<void> {
@@ -201,6 +205,18 @@ export const authStore = defineStore("auth", () => {
     }
   }
 
+  async function completeOnboarding(): Promise<void> {
+    if (user.value) {
+      user.value.has_completed_onboarding = true;
+
+      const store = await getStore();
+      await store.set("user", user.value);
+      await store.save();
+    }
+    // Optionnel : appelle aussi ton endpoint backend (ex. PATCH /account/profile/)
+    await api.patch("/account/profile/", { has_completed_onboarding: true });
+  }
+
   return {
     // State
     user,
@@ -214,6 +230,7 @@ export const authStore = defineStore("auth", () => {
 
     // Getters
     isAuthenticated,
+    needsOnboarding,
 
     // Actions
     initAuth,
@@ -221,5 +238,6 @@ export const authStore = defineStore("auth", () => {
     login,
     getProfile,
     logout,
+    completeOnboarding
   };
 });
