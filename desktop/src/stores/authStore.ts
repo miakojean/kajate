@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
+import { load, type Store } from "@tauri-apps/plugin-store";
 import api from "../api/api";
 
 export interface Customer {
@@ -53,13 +54,24 @@ function extractApiError(err: any, fallback: string): string {
   );
 }
 
+// Instance partagée chargée une seule fois
+let tauriStoreInstance: Store | null = null;
+
+async function getStore(): Promise<Store> {
+  if (!tauriStoreInstance) {
+    tauriStoreInstance = await load("store.json", { autoSave: false });
+  }
+  return tauriStoreInstance;
+}
+
 export const authStore = defineStore("auth", () => {
   // State
   const user = ref<Customer | null>(null);
-  const accessToken = ref<string | null>(localStorage.getItem("access_token"));
-  const refreshToken = ref<string | null>(localStorage.getItem("refresh_token"));
+  const accessToken = ref<string | null>(null);
+  const refreshToken = ref<string | null>(null);
   const isLoading = ref<boolean>(false);
   const isResending = ref<boolean>(false);
+  const isInitialized = ref<boolean>(false);
   const error = ref<string | null>(null);
   const successMessage = ref<string | null>(null);
 
@@ -67,20 +79,48 @@ export const authStore = defineStore("auth", () => {
   const isAuthenticated = computed(() => Boolean(accessToken.value));
 
   // Helpers
-  function setSession(data: AuthTokensResponse) {
+  async function initAuth(): Promise<void> {
+    if (isInitialized.value) return;
+
+    const store = await getStore();
+    accessToken.value = (await store.get<string>("access_token")) ?? null;
+    refreshToken.value = (await store.get<string>("refresh_token")) ?? null;
+    user.value = (await store.get<Customer>("user")) ?? null;
+
+    // Garde localStorage synchro si ton intercepteur Axios le lit encore
+    if (accessToken.value) {
+      localStorage.setItem("access_token", accessToken.value);
+    }
+
+    isInitialized.value = true;
+  }
+
+  async function setSession(data: AuthTokensResponse): Promise<void> {
     accessToken.value = data.access;
     refreshToken.value = data.refresh;
     user.value = data.user;
+
+    const store = await getStore();
+    await store.set("access_token", data.access);
+    await store.set("refresh_token", data.refresh);
+    await store.set("user", data.user);
+    await store.save(); // Indispensable avec autoSave: false
+
     localStorage.setItem("access_token", data.access);
-    localStorage.setItem("refresh_token", data.refresh);
   }
 
-  function clearSession() {
+  async function clearSession(): Promise<void> {
     accessToken.value = null;
     refreshToken.value = null;
     user.value = null;
+
+    const store = await getStore();
+    await store.delete("access_token");
+    await store.delete("refresh_token");
+    await store.delete("user");
+    await store.save();
+
     localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
   }
 
   // Actions
@@ -114,7 +154,7 @@ export const authStore = defineStore("auth", () => {
         "/account/login/",
         credentials
       );
-      setSession(data);
+      await setSession(data);
       return true;
     } catch (err: any) {
       error.value = extractApiError(err, "Email ou mot de passe incorrect.");
@@ -131,6 +171,11 @@ export const authStore = defineStore("auth", () => {
     try {
       const { data } = await api.get<Customer>("/account/profile/");
       user.value = data;
+
+      const store = await getStore();
+      await store.set("user", data);
+      await store.save();
+
       return true;
     } catch (err: any) {
       error.value = extractApiError(err, "Impossible de récupérer le profil.");
@@ -151,7 +196,7 @@ export const authStore = defineStore("auth", () => {
     } catch {
       // On nettoie la session locale même si le token est déjà expiré
     } finally {
-      clearSession();
+      await clearSession();
       isLoading.value = false;
     }
   }
@@ -163,6 +208,7 @@ export const authStore = defineStore("auth", () => {
     refreshToken,
     isLoading,
     isResending,
+    isInitialized,
     error,
     successMessage,
 
@@ -170,6 +216,7 @@ export const authStore = defineStore("auth", () => {
     isAuthenticated,
 
     // Actions
+    initAuth,
     register,
     login,
     getProfile,
