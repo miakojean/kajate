@@ -1,6 +1,6 @@
 <template>
   <div class="main-wrapper">
-    <h1>Bienvenu au pays mon fils</h1>
+    <h1>Bienvenu au pays mon fils</h1> 
   </div>
 </template>
 
@@ -10,6 +10,11 @@ export default {
 }
 </script>
 
-<style>
+<style scoped>
+
+.main-wrapper h1{
+  color: var(--font-color-primary);
+
+}
 
 </style>
