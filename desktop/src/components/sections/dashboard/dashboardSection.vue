@@ -1,12 +1,19 @@
 <template>
-  <div class="main-wrapper">
-    <h1>Bienvenu au pays mon fils</h1> 
+  <div class="main-wrapper w-full h-full items-center justify-center gap-2">
+    <h1>Commençons votre compta</h1> 
+    <div class="max-w-400">
+      <FormButton label="ajouter une année"/>
+    </div>
   </div>
 </template>
 
 <script>
-export default {
+import FormButton from '../../buttons/formButton.vue';
 
+export default {
+  components:{
+    FormButton
+  }
 }
 </script>
 

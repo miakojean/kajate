@@ -5,7 +5,7 @@
 
     <!-- Contenu principal -->
     <main class="main-content">
-      <dashboarSection class="dashboard-section" />
+      <dashboarSection />
     </main>
   </div>
 </template>
