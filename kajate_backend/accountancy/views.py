@@ -10,6 +10,7 @@ from .serializers import FiscalYearSerializer
 
 
 class FiscalYearListCreateView(APIView):
+    
     permission_classes = [IsAuthenticated]
 
     def get(self, request):

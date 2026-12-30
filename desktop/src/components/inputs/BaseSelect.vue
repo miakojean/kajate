@@ -1,70 +1,134 @@
 <template>
-  <div class="year-select-wrapper">
-    <!-- Petite icône calendrier pour mettre en valeur l'exercice -->
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke-width="1.8"
-      stroke="currentColor"
-      class="calendar-icon"
+  <div class="year-select-wrapper" ref="dropdownRef">
+    <!-- Bouton sélecteur -->
+    <button
+      type="button"
+      class="year-select-trigger"
+      :class="{ open: isOpen }"
+      @click="isOpen = !isOpen"
     >
-      <path
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"
-      />
-    </svg>
 
-    <select
-      :id="id"
-      class="year-select"
-      :value="modelValue"
-      @change="onChange"
-    >
-      <option
-        v-for="year in options"
-        :key="year.id"
-        :value="year.id"
+      <span class="selected-label">{{ selectedYearLabel }}</span>
+
+      <!-- Chevron qui pivote -->
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="2"
+        stroke="currentColor"
+        class="chevron-icon"
+        :class="{ rotated: isOpen }"
       >
-        {{ year.name }}
-      </option>
-    </select>
+        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+      </svg>
+    </button>
 
-    <!-- Chevron discret -->
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke-width="2"
-      stroke="currentColor"
-      class="chevron-icon"
-    >
-      <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-    </svg>
+    <!-- Boîte déroulante stylisée -->
+    <Transition name="dropdown">
+      <ul v-if="isOpen" class="options-box" role="listbox">
+        <li
+          v-for="year in yearStore.fiscalYears"
+          :key="year.id"
+          role="option"
+          :aria-selected="year.id === selectedYear"
+          class="option-item"
+          :class="{ active: year.id === selectedYear }"
+          @click="selectYear(year?.id)"
+        >
+          <span>{{ year.name }}</span>
+
+          <!-- Coche sur l'exercice sélectionné -->
+          <svg
+            v-if="year.id === selectedYear"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2.4"
+            stroke="currentColor"
+            class="check-icon"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+          </svg>
+        </li>
+      </ul>
+    </Transition>
   </div>
 </template>
 
-<script setup lang="ts">
-export interface YearOption {
-  id: string;
-  name: string;
-}
+<script lang="ts">
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useFiscalYearStore } from '../../stores/fiscalStore';
 
-defineProps<{
-  id?: string;
-  modelValue: string;
-  options: YearOption[];
-}>();
+export default {
+  
+  name: 'FiscalYearSelect',
 
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-}>();
+  props:{
 
-function onChange(event: Event) {
-  const target = event.target as HTMLSelectElement;
-  emit('update:modelValue', target.value);
-}
+  },
+
+  emits:['got-year', 'empty-state'],
+
+  setup(_, {emit}) {
+
+    const yearStore = useFiscalYearStore();
+
+    const years = ref([
+      { id: '2026', name: 'Exercice 2026' },
+      { id: '2025', name: 'Exercice 2025' },
+      { id: '2024', name: 'Exercice 2024' },
+    ]);
+
+    const selectedYear = ref('2026');
+    const isOpen = ref(false);
+    const dropdownRef = ref<HTMLElement | null>(null);
+
+    const selectedYearLabel = computed(() => {
+      const found = yearStore.fiscalYears.find((y) => y.id === selectedYear.value);
+      return found ? found.name : 'Exercice';
+    });
+
+    function selectYear(id: string) {
+      selectedYear.value = id;
+      isOpen.value = false;
+    }
+
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.value &&
+        !dropdownRef.value.contains(event.target as Node)
+      ) {
+        isOpen.value = false;
+      }
+    }
+
+    onMounted(async() => {
+      document.addEventListener('click', handleClickOutside);
+      try{
+        await yearStore.fetchFiscalYears();
+
+        emit('got-year');
+      } catch(err:any){
+        emit('empty-state');
+      }
+    });
+
+    onBeforeUnmount(() => {
+      document.removeEventListener('click', handleClickOutside);
+    });
+
+    return {
+      yearStore,
+      years,
+      selectedYear,
+      selectedYearLabel,
+      isOpen,
+      dropdownRef,
+      selectYear,
+    };
+  },
+};
 </script>
 
 <style scoped>
@@ -73,57 +137,118 @@ function onChange(event: Event) {
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  max-width: 145px;
-  height: 24px;
-  padding: 0 0.5rem;
-  border-radius: 999px;
-  background-color: rgba(0, 166, 251, 0.12);
-  border: 1px solid rgba(0, 166, 251, 0.3);
-  color: var(--fresh-sky, #00a6fb);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.year-select-wrapper:hover {
-  background-color: rgba(0, 166, 251, 0.2);
-  border-color: rgba(0, 166, 251, 0.5);
+/* Bouton déclencheur (pilule) */
+.year-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 28px;
+  padding: 1rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2d2d30 0%, #232326 100%);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--fresh-sky, #00a6fb);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.year-select-trigger:hover,
+.year-select-trigger.open {
+  border-color: rgba(0, 166, 251, 0.45);
+  background: linear-gradient(180deg, #343438 0%, #27272b 100%);
+  box-shadow:
+    0 0 0 2px rgba(0, 166, 251, 0.12),
+    0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 .calendar-icon {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
-  margin-right: 0.35rem;
-  pointer-events: none;
 }
 
-.year-select {
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  border: none;
-  outline: none;
+.selected-label {
   color: var(--font-color-secondary, #f6f6f6);
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding-right: 1.1rem;
-  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 500;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Couleur des options dans la liste déroulante (fond sombre) */
-.year-select option {
-  background-color: var(--modal-background-color, #212121);
-  color: var(--font-color-primary, #c7c7c7);
 }
 
 .chevron-icon {
-  position: absolute;
-  right: 0.45rem;
-  width: 10px;
-  height: 10px;
-  pointer-events: none;
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
   opacity: 0.85;
+  transition: transform 0.2s ease;
+}
+
+.chevron-icon.rotated {
+  transform: rotate(180deg);
+}
+
+/* Boîte des options (même design sombre + border-radius) */
+.options-box {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 160px;
+  padding: 0.35rem;
+  margin: 0;
+  list-style: none;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #2d2d30 0%, #232326 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  z-index: 999;
+}
+
+.option-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.48rem 0.65rem;
+  border-radius: 8px;
+  color: var(--font-color-primary, #c7c7c7);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.option-item:hover {
+  background-color: rgba(255, 255, 255, 0.07);
+  color: var(--font-color-tertiary, #ffffff);
+}
+
+.option-item.active {
+  background-color: rgba(0, 166, 251, 0.14);
+  color: var(--fresh-sky, #00a6fb);
+}
+
+.check-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--fresh-sky, #00a6fb);
+}
+
+/* Animation fluide d'ouverture / fermeture */
+.dropdown-enter-active,
+.dropdown-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.dropdown-enter-from,
+.dropdown-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
 }
 </style>
