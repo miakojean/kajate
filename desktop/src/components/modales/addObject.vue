@@ -1,61 +1,61 @@
 <template>
-  <Teleport to="body">
-    <div v-if="isOpen" class="modal-backdrop" @click.self="close">
-      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <!-- En-tête -->
-        <div class="modal-header">
-          <div>
-            <h3 id="modal-title">Nouvelle année fiscale</h3>
-            <p class="modal-subtitle">Définissez la période de votre exercice comptable.</p>
-          </div>
-          <button type="button" class="close-btn" aria-label="Fermer" @click="close">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
+    <Teleport to="body">
+        <div v-if="isOpen" class="modal-backdrop" @click.self="close">
+            <div class="fy-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <!-- En-tête -->
+            <div class="modal-header">
+                <div>
+                <h3 id="modal-title">Nouvelle année fiscale</h3>
+                <p class="modal-subtitle">Définissez la période de votre exercice comptable.</p>
+                </div>
+                <button type="button" class="close-btn" aria-label="Fermer" @click="close">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+                </button>
+            </div>
+
+            <!-- Formulaire -->
+            <form class="modal-form" @submit.prevent="submit">
+                <div class="field">
+                <label for="fy-name">Libellé</label>
+                <input
+                    id="fy-name"
+                    v-model="form.name"
+                    type="text"
+                    placeholder="ex. Exercice 2026"
+                    required
+                />
+                </div>
+
+                <div class="field-row">
+                <div class="field">
+                    <label for="fy-start">Date de début</label>
+                    <input id="fy-start" v-model="form.start_date" type="date" required />
+                </div>
+
+                <div class="field">
+                    <label for="fy-end">Date de fin</label>
+                    <input id="fy-end" v-model="form.end_date" type="date" required />
+                </div>
+                </div>
+
+                <p v-if="errorMsg" class="error-text">{{ errorMsg }}</p>
+
+                <!-- Actions -->
+                <div class="modal-actions">
+                <button type="button" class="btn-secondary" :disabled="isLoading" @click="close">
+                    Annuler
+                </button>
+                <button type="submit" class="btn-primary" :disabled="isLoading">
+                    <span v-if="isLoading" class="spinner" aria-hidden="true"></span>
+                    <span>{{ isLoading ? 'Création...' : 'Ajouter' }}</span>
+                </button>
+                </div>
+            </form>
+            </div>
         </div>
-
-        <!-- Formulaire -->
-        <form class="modal-form" @submit.prevent="submit">
-          <div class="field">
-            <label for="fy-name">Libellé</label>
-            <input
-              id="fy-name"
-              v-model="form.name"
-              type="text"
-              placeholder="ex. Exercice 2026"
-              required
-            />
-          </div>
-
-          <div class="field-row">
-            <div class="field">
-              <label for="fy-start">Date de début</label>
-              <input id="fy-start" v-model="form.start_date" type="date" required />
-            </div>
-
-            <div class="field">
-              <label for="fy-end">Date de fin</label>
-              <input id="fy-end" v-model="form.end_date" type="date" required />
-            </div>
-          </div>
-
-          <p v-if="errorMsg" class="error-text">{{ errorMsg }}</p>
-
-          <!-- Actions -->
-          <div class="modal-actions">
-            <button type="button" class="btn-secondary" :disabled="isLoading" @click="close">
-              Annuler
-            </button>
-            <button type="submit" class="btn-primary" :disabled="isLoading">
-              <span v-if="isLoading" class="spinner" aria-hidden="true"></span>
-              <span>{{ isLoading ? 'Création...' : 'Ajouter' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </Teleport>
+    </Teleport>
 </template>
 
 <script lang="ts">
@@ -146,7 +146,7 @@ export default defineComponent({
   backdrop-filter: blur(4px);
 }
 
-.modal-box {
+.fy-modal-card {
   width: 100%;
   max-width: 400px;
   padding: 1.35rem;
