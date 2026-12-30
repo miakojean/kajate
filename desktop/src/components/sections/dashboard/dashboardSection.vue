@@ -219,30 +219,22 @@ header {
   gap: 0.75rem;
   padding: 1.4rem 1.25rem;
   border-radius: 14px;
-  background: linear-gradient(180deg, #2d2d30 0%, #232326 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--modal-background-second-color);
   cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: ease-in 0.1s;
 }
 
 .action-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 166, 251, 0.45);
-  box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.38),
-    0 0 0 1px rgba(0, 166, 251, 0.15);
+  background: var(--active-color);
+  transition: ease-in 0.3s;
 }
 
 .card-icon {
   width: 42px;
   height: 42px;
   border-radius: 10px;
-  background: rgba(0, 166, 251, 0.12);
-  border: 1px solid rgba(0, 166, 251, 0.28);
-  color: var(--fresh-sky, #00a6fb);
+  background: var(--baltic-blue);
+  color: var(--font-color-tertiary);
   display: flex;
   align-items: center;
   justify-content: center;
