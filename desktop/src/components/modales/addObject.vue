@@ -17,33 +17,18 @@
 
             <!-- Formulaire -->
             <form class="modal-form" @submit.prevent="submit">
-                <div class="field">
-                <label for="fy-name">Libellé</label>
-                <input
-                    id="fy-name"
-                    v-model="form.name"
-                    type="text"
-                    placeholder="ex. Exercice 2026"
-                    required
-                />
-                </div>
 
-                <div class="field-row">
-                <div class="field">
-                    <label for="fy-start">Date de début</label>
-                    <input id="fy-start" v-model="form.start_date" type="date" required />
-                </div>
+              <BaseInput label="libéllé" v-model="form.name" placeholder="ex. Exercice 2026"/>
 
-                <div class="field">
-                    <label for="fy-end">Date de fin</label>
-                    <input id="fy-end" v-model="form.end_date" type="date" required />
-                </div>
-                </div>
+              <div class="field-row">
+                <BaseInput label="Date de début" v-model="form.start_date" type="date"/>
+                <BaseInput label="Date de fin" v-model="form.end_date" type="date"/>
+              </div>
 
-                <p v-if="errorMsg" class="error-text">{{ errorMsg }}</p>
+              <p v-if="errorMsg" class="error-text">{{ errorMsg }}</p>
 
-                <!-- Actions -->
-                <div class="modal-actions">
+              <!-- Actions -->
+              <div class="modal-actions">
                 <button type="button" class="btn-secondary" :disabled="isLoading" @click="close">
                     Annuler
                 </button>
@@ -51,7 +36,7 @@
                     <span v-if="isLoading" class="spinner" aria-hidden="true"></span>
                     <span>{{ isLoading ? 'Création...' : 'Ajouter' }}</span>
                 </button>
-                </div>
+              </div>
             </form>
             </div>
         </div>
@@ -59,7 +44,9 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
+
+import BaseInput from '../inputs/BaseInput.vue';
 
 export interface FiscalYearPayload {
   name: string;
@@ -67,7 +54,7 @@ export interface FiscalYearPayload {
   end_date: string;
 }
 
-export default defineComponent({
+export default {
   name: 'AddFiscalYearModal',
   props: {
     isOpen: {
@@ -78,6 +65,9 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+  },
+  components:{
+    BaseInput
   },
   emits: ['close', 'submit'],
   setup(props, { emit }) {
@@ -130,7 +120,7 @@ export default defineComponent({
       submit,
     };
   },
-});
+};
 </script>
 
 <style scoped>
@@ -142,8 +132,7 @@ export default defineComponent({
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
+  background: none;
 }
 
 .fy-modal-card {

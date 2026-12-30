@@ -44,7 +44,7 @@ export default {
 .input-wrapper {
   width: 100%;
   max-width: 500px;
-  background: var(--background-color);
+  background: var(--modal-background-color);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;

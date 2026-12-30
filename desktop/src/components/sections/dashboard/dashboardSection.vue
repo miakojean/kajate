@@ -1,6 +1,9 @@
 <template>
-  <div class="main-wrapper w-full h-full items-center justify-center gap-2">
-    <div class="w-full max-w-4xl flex flex-col items-center justify-center">
+  
+  <div class="w-full h-full items-center justify-center gap-2">
+    
+    <div class="w-full h-full flex flex-col items-center justify-center">
+      
       <EmptyStateUI
         icon="calendar"
         title="Commençons votre compta"
@@ -15,8 +18,11 @@
         @close="isModalOpen = false"
         @submit="handleCreateYear"
       />
+
     </div>
+
   </div>
+
 </template>
 
 <script lang="ts">

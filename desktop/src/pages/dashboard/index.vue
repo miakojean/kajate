@@ -5,6 +5,7 @@
 
     <!-- Contenu principal -->
     <main class="main-content">
+      <Titlebar />
       <dashboarSection />
     </main>
   </div>
@@ -13,13 +14,13 @@
 <script>
 import dashboarSection from '../../components/sections/dashboard/dashboardSection.vue'
 import sidebar from '../../components/navbar/sidebar.vue'
-import footerSection from '../../components/layout/footerSection.vue';
+import Titlebar from '../../components/headers/Titlebar.vue';
 
 export default {
   components: {
     dashboarSection,
     sidebar,
-    footerSection,
+    Titlebar
   }
 }
 </script>
@@ -29,9 +30,9 @@ export default {
 .main-layout {
   display: flex;
   height: 100%;
+  width: 100%;
   min-height: 0;
   overflow: hidden;
-  background: #f9fafb;
 }
 
 /* === SIDEBAR === */
@@ -42,13 +43,13 @@ export default {
 .main-content {
   flex: 1;
   width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   overflow-x: hidden;
-  background: #e9ebee;
 }
 
 /* La section du dashboard prend tout l'espace vertical restant */
