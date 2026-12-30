@@ -282,7 +282,7 @@ export default {
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;
-    padding: 1rem 1rem;
+    padding: 1rem;
     border-top: none;
     border-right: 1px solid var(--sb-border);
     box-shadow: none;
@@ -330,7 +330,7 @@ export default {
     gap: 1rem;
     padding: 0.5rem;
     border-radius: 8px;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
     font-weight: 400;
     color: var(--primary-color--font-color-primary);
   }

@@ -1,27 +1,65 @@
 <template>
   <div class="main-wrapper w-full h-full items-center justify-center gap-2">
-    <h1>Commençons votre compta</h1> 
-    <div class="max-w-400">
-      <FormButton label="ajouter une année"/>
+    <div class="w-full max-w-4xl flex flex-col items-center justify-center">
+      <EmptyStateUI
+        icon="calendar"
+        title="Commençons votre compta"
+        description="Créez votre premier exercice fiscal pour importer vos pièces et tenir vos journaux."
+        buttonLabel="Ajouter une année"
+        @action="isModalOpen = true"
+      />
+
+      <AddFiscalYearModal
+        :isOpen="isModalOpen"
+        :isLoading="fiscalYearStore.isSaving"
+        @close="isModalOpen = false"
+        @submit="handleCreateYear"
+      />
     </div>
   </div>
 </template>
 
-<script>
-import FormButton from '../../buttons/formButton.vue';
+<script lang="ts">
+import {ref, onMounted } from 'vue';
+import EmptyStateUI from '../../ui/emptyStateUI.vue';
+import AddFiscalYearModal from '../../modales/addObject.vue';
+import {
+  useFiscalYearStore,
+  type FiscalYearPayload,
+} from '../../../stores/fiscalStore';
 
-export default {
-  components:{
-    FormButton
-  }
-}
+export default{
+  name: 'DashboardIndex',
+  components: {
+    EmptyStateUI,
+    AddFiscalYearModal,
+  },
+  setup() {
+    const fiscalYearStore = useFiscalYearStore();
+    const isModalOpen = ref(false);
+
+    onMounted(async () => {
+      await fiscalYearStore.fetchFiscalYears();
+    });
+
+    async function handleCreateYear(payload: FiscalYearPayload) {
+      const created = await fiscalYearStore.createFiscalYear(payload);
+      if (created) {
+        isModalOpen.value = false;
+      }
+    }
+
+    return {
+      fiscalYearStore,
+      isModalOpen,
+      handleCreateYear,
+    };
+  },
+};
 </script>
 
 <style scoped>
-
-.main-wrapper h1{
+.main-wrapper h1 {
   color: var(--font-color-primary);
-
 }
-
 </style>

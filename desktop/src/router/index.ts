@@ -9,7 +9,7 @@ const routes = [
   { path: '/auth/register', component: () => import('../pages/auth/registration.vue'), name: 'registration' },
 
   // Onboarding
-  { path: '/onboarding', component: () => import('../pages/onboarding.vue'), name: 'onboarding' },
+  { path: '/onboarding', component: () => import('../pages/index.vue'), name: 'onboarding' },
 
   // Dashboard
   { path: '/dashboard', component: () => import('../pages/dashboard/index.vue'), name: 'dashboard' },
