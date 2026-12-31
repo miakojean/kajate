@@ -79,6 +79,7 @@ export default {
 <style scoped>
 .progress-wrapper {
   width: 100%;
+  max-width: 500px;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -96,6 +97,8 @@ export default {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 0.9rem;
+  color: var(--font-color-primary);
 }
 
 .progress-percent {
