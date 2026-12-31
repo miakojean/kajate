@@ -13,6 +13,7 @@ const routes = [
 
   // Dashboard
   { path: '/dashboard', component: () => import('../pages/dashboard/index.vue'), name: 'dashboard' },
+  { path: '/dashboard/accounts', component:() => import('../pages/dashboard/AccountanPlan.vue'), name: 'account' }
 ];
 
 export const router = createRouter({

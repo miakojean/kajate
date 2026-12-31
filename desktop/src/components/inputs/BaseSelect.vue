@@ -107,7 +107,6 @@ export default {
       document.addEventListener('click', handleClickOutside);
       try{
         await yearStore.fetchFiscalYears();
-
         emit('got-year');
       } catch(err:any){
         emit('empty-state');
