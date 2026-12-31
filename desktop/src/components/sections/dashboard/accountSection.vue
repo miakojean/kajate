@@ -40,6 +40,12 @@
         
       </div>
 
+      <ThinProgressBar
+        :visible="true"
+        :indeterminate="true"
+        label="Initialisation des comptes SYSCOHADA..."
+      />    
+
       <AddFiscalYearModal
         :isOpen="isModalOpen"
         :isLoading="fiscalYearStore.isSaving"
@@ -56,6 +62,7 @@ import { useRouter } from 'vue-router';
 import EmptyStateUI from '../../ui/emptyStateUI.vue';
 import AddFiscalYearModal from '../../modales/addObject.vue';
 import BaseSelect from '../../inputs/BaseSelect.vue';
+import ThinProgressBar from '../../ui/ThinProgressBar.vue';
 import {
   useFiscalYearStore,
   type FiscalYearPayload,
@@ -68,6 +75,7 @@ export default {
     EmptyStateUI,
     AddFiscalYearModal,
     BaseSelect,
+    ThinProgressBar
   },
   setup() {
     const router = useRouter();
