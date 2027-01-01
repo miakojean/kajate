@@ -108,7 +108,7 @@ api.interceptors.response.use(
 
       // Appel avec axios brut (pas `api`) pour éviter toute boucle d'interception
       const { data } = await axios.post<{ access: string; refresh?: string }>(
-        `${BASE_URL}/api/token/refresh`,
+        `${BASE_URL}/api/token/refresh/`,
         { refresh: refreshToken },
         { headers: { "Content-Type": "application/json" } }
       );

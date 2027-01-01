@@ -278,7 +278,7 @@ export default {
     bottom: auto;
     left: auto;
     width: 240px;
-    height: 100vh;
+    height: 100%;
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;

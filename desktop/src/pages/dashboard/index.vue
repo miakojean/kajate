@@ -40,7 +40,7 @@ export default {
 .main-content {
   flex: 1;
   width: 100%;
-  height: 100vh;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   display: flex;

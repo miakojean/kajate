@@ -1,7 +1,8 @@
 <template>
   <div class="w-full h-full flex flex-col">
-    <header class="w-full">
+    <header class="w-full flex justify-between">
       <BaseSelect @got-year="onYearSelected" />
+      <DropDownButton @got-year="onYearSelected" />
     </header>
 
     <div class="w-full flex-1 flex flex-col items-center justify-center p-6">
@@ -103,6 +104,7 @@ import { useRouter } from 'vue-router';
 import EmptyStateUI from '../../ui/emptyStateUI.vue';
 import AddFiscalYearModal from '../../modales/addObject.vue';
 import BaseSelect from '../../inputs/BaseSelect.vue';
+import DropDownButton from '../../buttons/dropDownButton.vue';
 import ThinProgressBar from '../../ui/ThinProgressBar.vue';
 import {
   useFiscalYearStore,
@@ -117,6 +119,7 @@ export default {
     AddFiscalYearModal,
     BaseSelect,
     ThinProgressBar,
+    DropDownButton
   },
   setup() {
     const router = useRouter();
