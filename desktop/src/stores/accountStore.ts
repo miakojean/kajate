@@ -27,6 +27,22 @@ export interface AccountFilters {
   search?: string;
 }
 
+export type AccountPresetType = "general" | "supplier" | "client";
+
+export type AccountStatusFilter = "all" | "active" | "inactive";
+
+export const ACCOUNT_CLASS_LABELS: Record<number, string> = {
+  1: "Classe 1 - Ressources durables",
+  2: "Classe 2 - Actif immobilisé",
+  3: "Classe 3 - Stocks",
+  4: "Classe 4 - Tiers",
+  5: "Classe 5 - Trésorerie",
+  6: "Classe 6 - Charges",
+  7: "Classe 7 - Produits",
+  8: "Classe 8 - Autres charges et produits",
+  9: "Classe 9 - Engagements hors bilan et analytique",
+};
+
 function extractApiError(err: any, fallback: string): string {
   const data = err?.response?.data;
   return (
@@ -42,12 +58,19 @@ function extractApiError(err: any, fallback: string): string {
 }
 
 export const useAccountStore = defineStore("account", () => {
+  // Ux-ui
+  const searchQuery = ref<string>("");
+  const selectedClass = ref<string>("");
+  const statusFilter = ref<AccountStatusFilter>("all");
+
   // State
   const accounts = ref<Account[]>([]);
   const selectedAccount = ref<Account | null>(null);
   const isLoading = ref<boolean>(false);
   const isSaving = ref<boolean>(false);
+  const isDeleting = ref<boolean>(false);
   const isSeeding = ref<boolean>(false);
+  const isSuggesting = ref<boolean>(false);
   const error = ref<string | null>(null);
 
   // Getters
@@ -55,6 +78,28 @@ export const useAccountStore = defineStore("account", () => {
   const activeAccounts = computed(() =>
     accounts.value.filter((acc) => acc.is_active)
   );
+  const filteredAccounts = computed(() => {
+    const query = searchQuery.value.trim().toLowerCase();
+    return accounts.value.filter((acc) => {
+      if (selectedClass.value !== "" && String(acc.account_class) !== selectedClass.value) {
+        return false;
+      }
+      if (statusFilter.value === "active" && !acc.is_active) {
+        return false;
+      }
+      if (statusFilter.value === "inactive" && acc.is_active) {
+        return false;
+      }
+      if (
+        query &&
+        !acc.code.toLowerCase().includes(query) &&
+        !acc.label.toLowerCase().includes(query)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  });
   const accountsByClass = computed(() => {
     const grouped: Record<number, Account[]> = {};
     for (const acc of accounts.value) {
@@ -67,6 +112,16 @@ export const useAccountStore = defineStore("account", () => {
   });
 
   // Actions
+  function clearError(): void {
+    error.value = null;
+  }
+
+  function resetFilters(): void {
+    searchQuery.value = "";
+    selectedClass.value = "";
+    statusFilter.value = "all";
+  }
+
   async function fetchAccounts(filters: AccountFilters = {}): Promise<boolean> {
     isLoading.value = true;
     error.value = null;
@@ -171,8 +226,12 @@ export const useAccountStore = defineStore("account", () => {
     }
   }
 
+  async function toggleAccountActive(account: Account): Promise<Account | null> {
+    return updateAccount(account.id, { is_active: !account.is_active });
+  }
+
   async function deleteAccount(id: string): Promise<boolean> {
-    isSaving.value = true;
+    isDeleting.value = true;
     error.value = null;
 
     try {
@@ -189,7 +248,7 @@ export const useAccountStore = defineStore("account", () => {
       );
       return false;
     } finally {
-      isSaving.value = false;
+      isDeleting.value = false;
     }
   }
 
@@ -215,6 +274,7 @@ export const useAccountStore = defineStore("account", () => {
   async function suggestSubAccountCode(
     parentCode: string
   ): Promise<string | null> {
+    isSuggesting.value = true;
     error.value = null;
 
     try {
@@ -229,28 +289,41 @@ export const useAccountStore = defineStore("account", () => {
         "Impossible de suggérer un numéro de sous-compte."
       );
       return null;
+    } finally {
+      isSuggesting.value = false;
     }
   }
 
   return {
+    // Ux-ui
+    searchQuery,
+    selectedClass,
+    statusFilter,
+
     // State
     accounts,
     selectedAccount,
     isLoading,
     isSaving,
+    isDeleting,
     isSeeding,
+    isSuggesting,
     error,
 
     // Getters
     hasAccounts,
     activeAccounts,
+    filteredAccounts,
     accountsByClass,
 
     // Actions
+    clearError,
+    resetFilters,
     fetchAccounts,
     fetchAccountDetail,
     createAccount,
     updateAccount,
+    toggleAccountActive,
     deleteAccount,
     seedDefaultAccounts,
     suggestSubAccountCode,

@@ -1,16 +1,27 @@
 <template>
-  <div class="year-select-wrapper" ref="dropdownRef">
-    <!-- Bouton sélecteur -->
+  <div class="action-select-wrapper" ref="dropdownRef">
     <button
       type="button"
-      class="year-select-trigger"
+      class="action-select-trigger"
       :class="{ open: isOpen }"
+      :aria-expanded="isOpen"
+      aria-haspopup="menu"
       @click="isOpen = !isOpen"
     >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="2"
+        stroke="currentColor"
+        class="plus-icon"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
 
-      <span class="selected-label">{{ selectedYearLabel }}</span>
+      <span class="selected-label">{{ label }}</span>
 
-      <!-- Chevron qui pivote -->
       <svg
         xmlns="http://www.w3.org/2000/svg"
         fill="none"
@@ -19,37 +30,25 @@
         stroke="currentColor"
         class="chevron-icon"
         :class="{ rotated: isOpen }"
+        aria-hidden="true"
       >
         <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
       </svg>
     </button>
 
-    <!-- Boîte déroulante stylisée -->
     <Transition name="dropdown">
-      <ul v-if="isOpen" class="options-box" role="listbox">
+      <ul v-if="isOpen" class="options-box" role="menu">
         <li
-          v-for="year in years"
-          :key="year.id"
-          role="option"
-          :aria-selected="year.id === selectedYear"
+          v-for="option in options"
+          :key="option.id"
+          role="menuitem"
           class="option-item"
-          :class="{ active: year.id === selectedYear }"
-          @click="selectYear(year?.id)"
+          @click="selectOption(option.id)"
         >
-          <span>{{ year.name }}</span>
-
-          <!-- Coche sur l'exercice sélectionné -->
-          <svg
-            v-if="year.id === selectedYear"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke-width="2.4"
-            stroke="currentColor"
-            class="check-icon"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-          </svg>
+          <div class="option-content">
+            <span class="option-title">{{ option.title }}</span>
+            <span class="option-hint">{{ option.hint }}</span>
+          </div>
         </li>
       </ul>
     </Transition>
@@ -57,121 +56,127 @@
 </template>
 
 <script lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { useFiscalYearStore } from '../../stores/fiscalStore';
+import { ref, onMounted, onBeforeUnmount } from "vue";
+import type { AccountPresetType } from "../../stores/accountStore";
+
+interface CreateAccountOption {
+  id: AccountPresetType;
+  title: string;
+  hint: string;
+}
 
 export default {
-  
-  name: 'FiscalYearSelect',
+  name: "AccountCreateDropdown",
 
-  props:{
-
+  props: {
+    label: {
+      type: String,
+      default: "Nouveau compte",
+    },
   },
 
-  emits:['got-year', 'empty-state'],
+  emits: ["create-account"],
 
-  setup(_, {emit}) {
+  setup(_, { emit }) {
+    const options: CreateAccountOption[] = [
+      {
+        id: "general",
+        title: "Nouveau compte comptable",
+        hint: "Numéro libre (classes 1 à 9)",
+      },
+      {
+        id: "supplier",
+        title: "Nouveau compte fournisseur",
+        hint: "Sous-compte auxiliaire 4011xx",
+      },
+      {
+        id: "client",
+        title: "Nouveau compte client",
+        hint: "Sous-compte auxiliaire 411xx",
+      },
+    ];
 
-    const yearStore = useFiscalYearStore();
-
-    const years = ref([
-      { id: '2026', name: 'un nouveau compte comptable' },
-      { id: '2025', name: 'un nouveau compte fournisseur' },
-      { id: '2024', name: 'un nouveau compte client' },
-    ]);
-
-    const selectedYear = ref('2026');
     const isOpen = ref(false);
     const dropdownRef = ref<HTMLElement | null>(null);
 
-    const selectedYearLabel = computed(() => {
-      const found = yearStore.fiscalYears.find((y) => y.id === selectedYear.value);
-      return found ? found.name : 'Plan comptable';
-    });
-
-    function selectYear(id: string) {
-      selectedYear.value = id;
+    function selectOption(type: AccountPresetType) {
       isOpen.value = false;
+      emit("create-account", type);
     }
 
     function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.value &&
-        !dropdownRef.value.contains(event.target as Node)
-      ) {
+      if (dropdownRef.value && !dropdownRef.value.contains(event.target as Node)) {
         isOpen.value = false;
       }
     }
 
-    onMounted(async() => {
-      document.addEventListener('click', handleClickOutside);
-      try{
-        await yearStore.fetchFiscalYears();
-        emit('got-year');
-      } catch(err:any){
-        emit('empty-state');
+    function handleKeydown(event: KeyboardEvent) {
+      if (event.key === "Escape" && isOpen.value) {
+        isOpen.value = false;
       }
+    }
+
+    onMounted(() => {
+      document.addEventListener("click", handleClickOutside);
+      document.addEventListener("keydown", handleKeydown);
     });
 
     onBeforeUnmount(() => {
-      document.removeEventListener('click', handleClickOutside);
+      document.removeEventListener("click", handleClickOutside);
+      document.removeEventListener("keydown", handleKeydown);
     });
 
     return {
-      yearStore,
-      years,
-      selectedYear,
-      selectedYearLabel,
+      options,
       isOpen,
       dropdownRef,
-      selectYear,
+      selectOption,
     };
   },
 };
 </script>
 
 <style scoped>
-.year-select-wrapper {
+.action-select-wrapper {
   position: relative;
   display: inline-flex;
   align-items: center;
   width: fit-content;
 }
 
-/* Bouton déclencheur (pilule) */
-.year-select-trigger {
+.action-select-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  height: 28px;
-  padding: 1rem;
+  gap: 0.45rem;
+  height: 34px;
+  padding: 0 0.9rem;
+  border: none;
   border-radius: 999px;
   background: var(--baltic-blue);
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  color: var(--fresh-sky, #00a6fb);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--font-color-tertiary);
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.year-select-trigger:hover,
-.year-select-trigger.open {
-  border-color: rgba(0, 166, 251, 0.45);
-  background: var(--fresh-sky);
+.action-select-trigger:hover,
+.action-select-trigger.open {
+  background: var(--steel-blue);
   box-shadow:
-    0 0 0 2px rgba(0, 166, 251, 0.12),
+    0 0 0 2px rgba(0, 166, 251, 0.18),
     0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
-.calendar-icon {
-  width: 13px;
-  height: 13px;
+.plus-icon {
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
 }
 
 .selected-label {
-  color: var(--font-color-secondary, #f6f6f6);
+  color: var(--font-color-secondary);
   font-size: 0.78rem;
   font-weight: 500;
   white-space: nowrap;
@@ -181,7 +186,7 @@ export default {
   width: 11px;
   height: 11px;
   flex-shrink: 0;
-  opacity: 0.85;
+  opacity: 0.9;
   transition: transform 0.2s ease;
 }
 
@@ -189,56 +194,51 @@ export default {
   transform: rotate(180deg);
 }
 
-/* Boîte des options (même design sombre + border-radius) */
 .options-box {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  min-width: 160px;
+  min-width: 245px;
   padding: 0.35rem;
   margin: 0;
   list-style: none;
   border-radius: 12px;
-  background: linear-gradient(180deg, #2d2d30 0%, #232326 100%);
+  background: var(--modal-background-color);
+  border: 1px solid var(--active-color);
   box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 12px 28px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   z-index: 999;
 }
 
 .option-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.48rem 0.65rem;
+  padding: 0.55rem 0.7rem;
   border-radius: 8px;
-  color: var(--font-color-primary, #c7c7c7);
-  font-size: 0.78rem;
-  font-weight: 500;
   cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .option-item:hover {
-  background-color: rgba(255, 255, 255, 0.07);
-  color: var(--font-color-tertiary, #ffffff);
+  background-color: var(--button-hover-color);
 }
 
-.option-item.active {
-  background-color: rgba(0, 166, 251, 0.14);
-  color: var(--font-color-primary, #ffffff);
+.option-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
 }
 
-.check-icon {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  color: var(--font-color-tertiary, #ffffff);
+.option-title {
+  color: var(--font-color-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 
-/* Animation fluide d'ouverture / fermeture */
+.option-hint {
+  color: var(--gray-color);
+  font-size: 0.72rem;
+}
+
 .dropdown-enter-active,
 .dropdown-leave-active {
   transition: opacity 0.16s ease, transform 0.16s ease;
