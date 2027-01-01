@@ -1,7 +1,7 @@
 <template>
   <div class="w-full h-full flex flex-col">
     <header class="w-full">
-      <BaseSelect @got-year="onYearSelected" />
+      <BaseSelect :select-options="fiscalYearStore.fiscalYears" />
     </header>
 
     <div class="w-full flex-1 flex flex-col items-center justify-center p-6">

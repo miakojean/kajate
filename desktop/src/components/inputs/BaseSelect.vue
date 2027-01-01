@@ -1,14 +1,14 @@
 <template>
-  <div class="year-select-wrapper" ref="dropdownRef">
-    <!-- Bouton sélecteur -->
+  <div class="select-wrapper" ref="dropdownRef">
+    <!-- Bouton déclencheur (pilule) -->
     <button
       type="button"
-      class="year-select-trigger"
+      class="select-trigger"
       :class="{ open: isOpen }"
+      :disabled="selectOptions.length === 0"
       @click="isOpen = !isOpen"
     >
-
-      <span class="selected-label">{{ selectedYearLabel }}</span>
+      <span class="selected-label">{{ selectedLabel }}</span>
 
       <!-- Chevron qui pivote -->
       <svg
@@ -20,27 +20,35 @@
         class="chevron-icon"
         :class="{ rotated: isOpen }"
       >
-        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m19.5 8.25-7.5 7.5-7.5-7.5"
+        />
       </svg>
     </button>
 
     <!-- Boîte déroulante stylisée -->
     <Transition name="dropdown">
-      <ul v-if="isOpen" class="options-box" role="listbox">
+      <ul
+        v-if="isOpen && selectOptions.length > 0"
+        class="options-box"
+        role="listbox"
+      >
         <li
-          v-for="year in yearStore.fiscalYears"
-          :key="year.id"
+          v-for="(option, index) in selectOptions"
+          :key="option.id ?? `${option.name}-${index}`"
           role="option"
-          :aria-selected="year.id === selectedYear"
+          :aria-selected="isSelected(option)"
           class="option-item"
-          :class="{ active: year.id === selectedYear }"
-          @click="selectYear(year?.id)"
+          :class="{ active: isSelected(option) }"
+          @click="selectOption(option)"
         >
-          <span>{{ year.name }}</span>
+          <span>{{ option.name }}</span>
 
-          <!-- Coche sur l'exercice sélectionné -->
+          <!-- Coche sur l'option sélectionnée -->
           <svg
-            v-if="year.id === selectedYear"
+            v-if="isSelected(option)"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -48,7 +56,11 @@
             stroke="currentColor"
             class="check-icon"
           >
-            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m4.5 12.75 6 6 9-13.5"
+            />
           </svg>
         </li>
       </ul>
@@ -57,41 +69,69 @@
 </template>
 
 <script lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { useFiscalYearStore } from '../../stores/fiscalStore';
+import { ref, computed, onMounted, onBeforeUnmount, type PropType } from 'vue';
+
+export interface SelectOption {
+  id?: string | number;
+  name: string;
+}
 
 export default {
-  
-  name: 'FiscalYearSelect',
+  name: 'BaseSelect',
 
-  props:{
-
+  props: {
+    selectOptions: {
+      type: Array as PropType<SelectOption[]>,
+      default: () => [],
+    },
+    modelValue: {
+      type: [String, Number] as PropType<string | number | undefined>,
+      default: undefined,
+    },
+    placeholder: {
+      type: String,
+      default: 'Sélectionner...',
+    },
+    emptyLabel: {
+      type: String,
+      default: 'Aucune option',
+    },
   },
 
-  emits:['got-year', 'empty-state'],
+  emits: ['update:modelValue', 'change'],
 
-  setup(_, {emit}) {
-
-    const yearStore = useFiscalYearStore();
-
-    const years = ref([
-      { id: '2026', name: 'Exercice 2026' },
-      { id: '2025', name: 'Exercice 2025' },
-      { id: '2024', name: 'Exercice 2024' },
-    ]);
-
-    const selectedYear = ref('2026');
+  setup(props, { emit }) {
     const isOpen = ref(false);
     const dropdownRef = ref<HTMLElement | null>(null);
+    const internalValue = ref<string | number | undefined>(undefined);
 
-    const selectedYearLabel = computed(() => {
-      const found = yearStore.fiscalYears.find((y) => y.id === selectedYear.value);
-      return found ? found.name : 'Exercice';
+    const currentValue = computed(() => {
+      if (props.modelValue !== undefined) return props.modelValue;
+      if (internalValue.value !== undefined) return internalValue.value;
+      return props.selectOptions[0]?.id;
     });
 
-    function selectYear(id: string) {
-      selectedYear.value = id;
+    const selectedOption = computed(() =>
+      props.selectOptions.find(
+        (opt) => opt.id !== undefined && opt.id === currentValue.value
+      )
+    );
+
+    const selectedLabel = computed(() => {
+      if (!props.selectOptions.length) return props.emptyLabel;
+      return selectedOption.value?.name || props.placeholder;
+    });
+
+    function isSelected(option: SelectOption): boolean {
+      return option.id !== undefined && option.id === currentValue.value;
+    }
+
+    function selectOption(option: SelectOption) {
+      if (option.id === undefined) return;
+      internalValue.value = option.id;
       isOpen.value = false;
+      emit('update:modelValue', option.id);
+      emit('change', option.id);
     }
 
     function handleClickOutside(event: MouseEvent) {
@@ -103,14 +143,8 @@ export default {
       }
     }
 
-    onMounted(async() => {
+    onMounted(() => {
       document.addEventListener('click', handleClickOutside);
-      try{
-        await yearStore.fetchFiscalYears();
-        emit('got-year');
-      } catch(err:any){
-        emit('empty-state');
-      }
     });
 
     onBeforeUnmount(() => {
@@ -118,20 +152,18 @@ export default {
     });
 
     return {
-      yearStore,
-      years,
-      selectedYear,
-      selectedYearLabel,
       isOpen,
       dropdownRef,
-      selectYear,
+      selectedLabel,
+      isSelected,
+      selectOption,
     };
   },
 };
 </script>
 
 <style scoped>
-.year-select-wrapper {
+.select-wrapper {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -139,14 +171,15 @@ export default {
 }
 
 /* Bouton déclencheur (pilule) */
-.year-select-trigger {
+.select-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  height: 28px;
-  padding: 1rem;
+  gap: 0.45rem;
+  height: 30px;
+  padding: 0 0.85rem;
   border-radius: 999px;
   background: linear-gradient(180deg, #2d2d30 0%, #232326 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -155,19 +188,18 @@ export default {
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
-.year-select-trigger:hover,
-.year-select-trigger.open {
+.select-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.select-trigger:hover:not(:disabled),
+.select-trigger.open {
   border-color: rgba(0, 166, 251, 0.45);
   background: linear-gradient(180deg, #343438 0%, #27272b 100%);
   box-shadow:
     0 0 0 2px rgba(0, 166, 251, 0.12),
     0 4px 12px rgba(0, 0, 0, 0.35);
-}
-
-.calendar-icon {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
 }
 
 .selected-label {

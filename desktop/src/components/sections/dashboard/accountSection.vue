@@ -1,9 +1,7 @@
 <template>
   <div class="accounts-page">
-    <header class="page-header">
-      <BaseSelect @got-year="onYearSelected" />
-      <DropDownButton @create-account="openCreateModal" />
-    </header>
+    
+    <PageHeader/>
 
     <div class="page-body" :class="{ 'page-body--centered': isCenteredState }">
       <!-- Notification de succès -->
@@ -57,29 +55,10 @@
 
       <!-- État 4 : CRUD complet du plan comptable -->
       <div v-else class="actions-container">
-        <div class="actions-header">
-          <div>
-            <h2>Plan comptable</h2>
-            <p>
-              {{ fiscalYearStore.currentYear?.name || "Exercice en cours" }} —
-              {{ accountStore.filteredAccounts.length }} / {{ accountStore.accounts.length }} comptes affichés
-            </p>
-          </div>
-          <button
-            type="button"
-            class="btn-inline-add"
-            @click="openCreateModal('general')"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            <span>Ajouter un compte</span>
-          </button>
-        </div>
-
+        
         <AccountToolbar />
 
-        <div class="accounts-panel">
+        <div class="accounts-panel w-full ">
           <div
             v-if="accountStore.filteredAccounts.length === 0"
             class="empty-filter-state"
@@ -206,6 +185,7 @@ import ThinProgressBar from "../../ui/ThinProgressBar.vue";
 import AccountToolbar from "../../modules/accounts/AccountToolbar.vue";
 import AccountFormModal from "../../modules/accounts/AccountFormModal.vue";
 import AccountDeleteModal from "../../modules/accounts/AccountDeleteModal.vue";
+import PageHeader from "../../layout/pageHeader.vue";
 import {
   useFiscalYearStore,
   type FiscalYearPayload,
@@ -227,6 +207,7 @@ export default {
     AccountToolbar,
     AccountFormModal,
     AccountDeleteModal,
+    PageHeader
   },
   setup() {
     const fiscalYearStore = useFiscalYearStore();
@@ -447,18 +428,6 @@ export default {
   overflow: hidden;
 }
 
-.page-header {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-shrink: 0;
-  background-color: var(--background-color);
-  padding: 0.65rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
 .page-body {
   width: 100%;
   flex: 1;
@@ -508,7 +477,6 @@ export default {
 
 .actions-container {
   width: 100%;
-  max-width: 1040px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
