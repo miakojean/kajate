@@ -11,9 +11,26 @@ const routes = [
   // Onboarding
   { path: '/onboarding', component: () => import('../pages/index.vue'), name: 'onboarding' },
 
-  // Dashboard
-  { path: '/dashboard', component: () => import('../pages/dashboard/index.vue'), name: 'dashboard' },
-  { path: '/dashboard/accounts', component:() => import('../pages/dashboard/AccountanPlan.vue'), name: 'account' }
+  // Dashboard (layout persistant : la sidebar reste montée entre les onglets)
+  {
+    path: '/dashboard',
+    component: () => import('../pages/dashboard/DashboardLayout.vue'),
+    children: [
+      { path: '', component: () => import('../pages/dashboard/index.vue'), name: 'dashboard' },
+      { path: 'accounts', component: () => import('../pages/dashboard/AccountanPlan.vue'), name: 'account' },
+
+      // Ajoute tes prochains onglets ici (sans "/" au début du path) :
+      // { path: 'scan', component: () => import('../pages/dashboard/scan.vue'), name: 'scan' },
+      // { path: 'journals', component: () => import('../pages/dashboard/journals.vue'), name: 'journals' },
+      // { path: 'treasury', component: () => import('../pages/dashboard/treasury.vue'), name: 'treasury' },
+      // { path: 'partners', component: () => import('../pages/dashboard/partners.vue'), name: 'partners' },
+      // { path: 'reports', component: () => import('../pages/dashboard/reports.vue'), name: 'reports' },
+      // { path: 'tax', component: () => import('../pages/dashboard/tax.vue'), name: 'tax' },
+      // { path: 'archives', component: () => import('../pages/dashboard/archives.vue'), name: 'archives' },
+      // { path: 'support', component: () => import('../pages/dashboard/support.vue'), name: 'support' },
+      // { path: 'settings', component: () => import('../pages/dashboard/settings.vue'), name: 'settings' },
+    ],
+  },
 ];
 
 export const router = createRouter({

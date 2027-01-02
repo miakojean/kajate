@@ -1,8 +1,5 @@
 <template>
   <div class="main-layout">
-    <!-- Sidebar -->
-    <sidebar />
-
     <!-- Contenu principal -->
     <main class="main-content">
       <dashboarSection />
@@ -12,12 +9,10 @@
 
 <script>
 import dashboarSection from '../../components/sections/dashboard/dashboardSection.vue'
-import sidebar from '../../components/navbar/sidebar.vue'
 
 export default {
   components: {
     dashboarSection,
-    sidebar,
   }
 }
 </script>

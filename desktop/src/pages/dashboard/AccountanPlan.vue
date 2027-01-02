@@ -1,7 +1,5 @@
 <template>
   <div class="main-layout">
-    <!-- Sidebar -->
-    <sidebar />
 
     <!-- Contenu principal -->
     <main class="main-content">
