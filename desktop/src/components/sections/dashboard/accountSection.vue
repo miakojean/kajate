@@ -511,7 +511,7 @@ export default {
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: var(--modal-background-second-color);
-  color: var(--font-color-secondary);
+  color: var(--font-color-primary);
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
@@ -676,7 +676,7 @@ export default {
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--gray-color);
+  color: var(--font-color-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;

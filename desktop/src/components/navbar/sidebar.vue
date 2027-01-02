@@ -1,10 +1,36 @@
 <template>
-  <aside class="sidebar">
-    <!-- LOGO -->
+  <aside
+    class="sidebar"
+    :class="{ collapsed: isCollapsed, 'enable-transition': isHydrated }"
+  >
+    <!-- LOGO + BOUTON RÉDUIRE -->
     <div class="logo hidden-mobile">
-      <div class="logo-brand" @click="router.push('/dashboard')" title="Kajate">
+      <div
+        v-show="!isCollapsed"
+        class="logo-brand"
+        @click="router.push('/dashboard')"
+        title="Kajate"
+      >
         <span class="logo-text">Kajate</span>
       </div>
+
+      <button
+        type="button"
+        class="collapse-btn"
+        :title="isCollapsed ? 'Agrandir le menu' : 'Réduire le menu'"
+        :aria-label="isCollapsed ? 'Agrandir le menu' : 'Réduire le menu'"
+        :aria-expanded="!isCollapsed"
+        @click="toggleSidebar"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6" v-if="!isCollapsed">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+        </svg>
+
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6" v-else>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 16.875h3.375m0 0h3.375m-3.375 0V13.5m0 3.375v3.375M6 10.5h2.25a2.25 2.25 0 0 0 2.25-2.25V6a2.25 2.25 0 0 0-2.25-2.25H6A2.25 2.25 0 0 0 3.75 6v2.25A2.25 2.25 0 0 0 6 10.5Zm0 9.75h2.25A2.25 2.25 0 0 0 10.5 18v-2.25a2.25 2.25 0 0 0-2.25-2.25H6a2.25 2.25 0 0 0-2.25 2.25V18A2.25 2.25 0 0 0 6 20.25Zm9.75-9.75H18a2.25 2.25 0 0 0 2.25-2.25V6A2.25 2.25 0 0 0 18 3.75h-2.25A2.25 2.25 0 0 0 13.5 6v2.25a2.25 2.25 0 0 0 2.25 2.25Z" />
+        </svg>
+
+      </button>
     </div>
 
     <!-- NAVIGATION -->
@@ -156,7 +182,7 @@
     </nav>
 
     <div class="logout">
-      <button class="nav-item" @click="goToAuth">
+      <button class="nav-item" title="Déconnexion" @click="goToAuth">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" />
         </svg>
@@ -167,8 +193,21 @@
 </template>
 
 <script lang="ts">
+import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import { load, type Store } from '@tauri-apps/plugin-store';
 import { authStore } from '../../stores/authStore';
+
+const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
+
+let tauriStoreInstance: Store | null = null;
+
+async function getStore(): Promise<Store> {
+  if (!tauriStoreInstance) {
+    tauriStoreInstance = await load('store.json', { autoSave: false });
+  }
+  return tauriStoreInstance;
+}
 
 export default {
   name: 'Sidebar',
@@ -177,14 +216,52 @@ export default {
     const route = useRoute();
     const auth = authStore();
 
+    const isCollapsed = ref(false);
+    const isHydrated = ref(false);
+
+    async function loadSidebarState() {
+      try {
+        const store = await getStore();
+        const saved = await store.get<boolean>(SIDEBAR_COLLAPSED_KEY);
+        if (typeof saved === 'boolean') {
+          isCollapsed.value = saved;
+        }
+      } catch (err) {
+        console.warn('Impossible de lire sidebar_collapsed depuis store.json :', err);
+      } finally {
+        requestAnimationFrame(() => {
+          isHydrated.value = true;
+        });
+      }
+    }
+
+    async function toggleSidebar() {
+      isCollapsed.value = !isCollapsed.value;
+
+      try {
+        const store = await getStore();
+        await store.set(SIDEBAR_COLLAPSED_KEY, isCollapsed.value);
+        await store.save();
+      } catch (err) {
+        console.warn('Impossible de sauvegarder sidebar_collapsed dans store.json :', err);
+      }
+    }
+
     async function goToAuth() {
       await auth.logout();
       router.push('/auth/login');
     }
 
+    onMounted(() => {
+      void loadSidebarState();
+    });
+
     return {
       router,
       route,
+      isCollapsed,
+      isHydrated,
+      toggleSidebar,
       goToAuth,
     };
   },
@@ -278,6 +355,7 @@ export default {
     bottom: auto;
     left: auto;
     width: 240px;
+    flex-shrink: 0;
     height: 100%;
     flex-direction: column;
     justify-content: flex-start;
@@ -289,11 +367,16 @@ export default {
     gap: 0.5rem;
   }
 
+  .sidebar.enable-transition {
+    transition: width 0.22s ease, padding 0.22s ease;
+  }
+
   .logo {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 0.5rem;
+    min-height: 36px;
     gap: 0.5rem;
   }
 
@@ -314,12 +397,44 @@ export default {
     white-space: nowrap;
   }
 
+  .collapse-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--primary-color--font-color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .collapse-btn:hover {
+    background-color: var(--active-color);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+
+  .collapse-icon {
+    width: 17px;
+    height: 17px;
+    transition: transform 0.22s ease;
+  }
+
+  .collapse-icon.rotated {
+    transform: rotate(180deg);
+  }
+
   .nav-menu {
     flex-direction: column;
     width: 100%;
     gap: 0.5rem;
     color: var(--primary-color--font-color-primary);
     overflow-y: auto;
+    overflow-x: hidden;
   }
 
   .nav-item {
@@ -334,6 +449,9 @@ export default {
     font-weight: 400;
     color: var(--primary-color--font-color-primary);
   }
+  .icon {
+    margin-bottom: 0;
+  }
   .nav-item:hover {
     background-color: var(--baltic-blue);
     color: #ffffff;
@@ -347,6 +465,8 @@ export default {
   }
   .nav-label {
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .logout {
@@ -358,6 +478,27 @@ export default {
   .logout .nav-item:hover {
     background-color: rgba(239, 68, 68, 0.1);
     color: #ef4444;
+  }
+
+  /* --- ÉTAT RÉDUIT --- */
+  .sidebar.collapsed {
+    width: 72px;
+    padding: 1rem 0.65rem;
+  }
+
+  .sidebar.collapsed .logo {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sidebar.collapsed .nav-item {
+    justify-content: center;
+    gap: 0;
+    padding: 0.55rem 0;
+  }
+
+  .sidebar.collapsed .nav-label {
+    display: none;
   }
 }
 </style>
